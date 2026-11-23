@@ -133,7 +133,7 @@ class Strategy:
             tel = f'Goalkeeper: {gk},Defense: {df},Passing: {ps},Attaker: {at.r_id},Active allies{field.active_allies(False)}'
             field.strategy_image.send_telemetry('Telemetry',tel)
         if at != None:  
-            
+            metrics.clean_point(field,at.r_id,aux.Point(1500,1000))
             self.kick(field,actions,field.enemy_gk_id,at.r_id,ps,metrics.heatmap(field,at.r_id,field.enemies[field.enemy_gk_id].get_pos(),field.enemy_gk_id))
 
         

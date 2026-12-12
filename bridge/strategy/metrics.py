@@ -22,18 +22,18 @@ def clean_goal(field: fld.Field,gk,point):
     #field.strategy_image.draw_line(field.enemies[gk].get_pos(),v13,(255,0,0))
     v14 = aux.get_line_intersection(field.enemy_goal.up,field.enemy_goal.down,point,v12,'SR' )
     v15 = aux.get_line_intersection(field.enemy_goal.up,field.enemy_goal.down,point,v13,'SR' )
-    if v14 != None:
-        field.strategy_image.draw_circle(v14,(255,0,0),10)
-    if v15 != None:
-        field.strategy_image.draw_circle(v15,(0,0,255),10)
+    #if v14 != None:
+        #field.strategy_image.draw_circle(v14,(255,0,0),10)
+    #if v15 != None:
+        #   field.strategy_image.draw_circle(v15,(0,0,255),10)
 
     if v15 == None and v14 != None:  #Just red dot
         v16 = (v14 + field.enemy_goal.up) / 2
-        field.strategy_image.draw_line(field.enemy_goal.up,v14)
+        #field.strategy_image.draw_line(field.enemy_goal.up,v14)
         return True 
     elif v15 != None and v14 == None: #Just blue dot
         v16 = (v15 + field.enemy_goal.down) / 2
-        field.strategy_image.draw_line(field.enemy_goal.down,v15)
+        #field.strategy_image.draw_line(field.enemy_goal.down,v15)
         return True
     elif v15 != None and v14 != None:
         v16 = (v14 + field.enemy_goal.up) /2
@@ -54,7 +54,7 @@ def clean_goal(field: fld.Field,gk,point):
 def closest_point(field: fld.Field,at,enemy,point):
     b = 0
     for i in range(0,len(field.active_enemies(True))):
-        if aux.dist(field.allies[at].get_pos(),point) < 1200 and aux.dist(field.active_enemies(True)[i].get_pos(),point) > 400 and aux.dist(field.allies[at].get_pos(),point) > 600 :
+        if aux.dist(field.allies[at].get_pos(),point) < 1200 and aux.dist(field.active_enemies(True)[i].get_pos(),point) > 400 and aux.dist(field.allies[at].get_pos(),point) > 200 :
             b = b
         else:
             b+=1
@@ -97,27 +97,41 @@ def clean_point(field: fld.Field,at,point):
 
     
 def heatmap(field: fld.Field,at,enemy_df,enemy_gk):
+    flg_b = False
     m_p = None
-    m = 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-    for x in range(-const.FIELD_DX,const.FIELD_DX,75):
-        for y in range(-const.FIELD_DY,const.FIELD_DY,75):
+    m = 750
+    m_p2 = None
+    m2 = 750
+    for x in range(-const.FIELD_DX*field.polarity,const.FIELD_DX*field.polarity,100*field.polarity):
+        for y in range(-const.FIELD_DY*field.polarity,const.FIELD_DY*field.polarity,100*field.polarity):
             if aux.is_point_inside_circle(aux.Point(x,y),field.allies[at].get_pos(),1200):      
                 if clean_goal(field,enemy_gk,aux.Point(x,y)) and closest_point(field,at,enemy_df,aux.Point(x,y)) and clean_point(field,at,aux.Point(x,y)):
                     field.strategy_image.draw_circle(aux.Point(x,y),(0,255,0),10)
-                    if aux.dist(aux.Point(x,y),field.allies[at].get_pos()) < m:
+                    if aux.dist(aux.Point(x,y),field.allies[at].get_pos()) < m and aux.dist(aux.Point(x,y),field.enemies[enemy_gk].get_pos()) > 300:
                         m_p = aux.Point(x,y)
                         m = aux.dist(aux.Point(x,y),field.allies[at].get_pos())
-                elif closest_point(field,at,enemy_df,aux.Point(x,y)):
+                        flg_b = True
+                elif closest_point(field,at,enemy_df,aux.Point(x,y)) :
                     field.strategy_image.draw_circle(aux.Point(x,y),(200,55,0),10)
-                    if aux.dist(aux.Point(x,y),field.allies[at].get_pos()) < m:
-                        m_p = aux.Point(x,y)
-                        m = aux.dist(aux.Point(x,y),field.allies[at].get_pos())
+                    if aux.dist(aux.Point(x,y),field.allies[at].get_pos()) < m2:
+                        m_p2 = aux.Point(x,y)
+                        m2 = aux.dist(aux.Point(x,y),field.allies[at].get_pos())
                 else:
                 
                     field.strategy_image.draw_circle(aux.Point(x,y),(255,0,0),10)
+                if flg_b:
+                    break
             else:
                 continue
-    field.strategy_image.draw_circle(m_p,(0,0,255),20)
-    return m_p
+        if flg_b:
+            break
+
+       
+    if m_p != None:
+        field.strategy_image.draw_circle(m_p,(0,0,255),20)
+        return m_p
+        
+    else:
+        return m_p2
 
 

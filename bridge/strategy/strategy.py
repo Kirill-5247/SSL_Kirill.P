@@ -128,14 +128,17 @@ class Strategy:
             id = 1 - field.active_allies(False).index(at)
             df = field.active_allies(False)[id].r_id
             
-        if gk != None and at != None:
-            ps = self.defen(field,actions,gk,at.r_id)
-            tel = f'Goalkeeper: {gk},Defense: {df},Passing: {ps},Attaker: {at.r_id},Active allies{field.active_allies(False)}'
-            field.strategy_image.send_telemetry('Telemetry',tel)
+        if gk != None :
+            if at != None:
+                ps = self.defen(field,actions,gk,at.r_id,field.allies[at.r_id].get_pos())
+            else:
+                ps = self.defen(field,actions,gk,None,None)
+           
         if at != None:  
             metrics.clean_point(field,at.r_id,aux.Point(1500,1000))
             self.kick(field,actions,field.enemy_gk_id,at.r_id,ps,metrics.heatmap(field,at.r_id,field.enemies[field.enemy_gk_id].get_pos(),field.enemy_gk_id))
-
+            tel = f'Goalkeeper: {gk},Defense: {df},Passing: {ps},Attaker: {at.r_id},Active allies{field.active_allies(False)}'
+            field.strategy_image.send_telemetry('Telemetry',tel)
         
 
         if len(field.active_allies(False)) > 1:
@@ -211,7 +214,7 @@ class Strategy:
         field.strategy_image.draw_line(field.ball.get_pos() - field.enemy_goal.center, field.allies[ate].get_pos() )
         print('No pass')
 
-    def defen(self,field: fld.Field, actions: list[Optional[Action]],gk,at) -> None:
+    def defen(self,field: fld.Field, actions: list[Optional[Action]],gk,at,point) -> None:
         hullbig = aux.offset_polygon(field.ally_goal.hull,150)
         ps = False
         def cls ():       
@@ -234,13 +237,13 @@ class Strategy:
                 v10 = field.ball.get_pos() - field.allies[gk].get_pos()
                 actions[gk] = Actions.GoToPoint(v8,v10.arg(),ball_catch=True)
                
-            if aux.is_point_inside_poly(field.ball.get_pos(),hullbig):
-                if aux.dist(field.ball.get_pos(),field.allies[at].get_pos()) >= 800:
-                    actions[gk] = KickActions.Straight(field.allies[at].get_pos(),5)
-                elif aux.dist(field.ball.get_pos(),field.allies[at].get_pos()) >= 400:
-                    actions[gk] = KickActions.Straight(field.allies[at].get_pos(),3)
+            if aux.is_point_inside_poly(field.ball.get_pos(),hullbig) and point != None:
+                if aux.dist(field.ball.get_pos(),point) >= 800:
+                    actions[gk] = KickActions.Straight(point,10)
+                elif aux.dist(field.ball.get_pos(),point) >= 400:
+                    actions[gk] = KickActions.Straight(point,7)
                 else:
-                    actions[gk] = KickActions.Straight(field.allies[at].get_pos(),2)
+                    actions[gk] = KickActions.Straight(point,5)
                 return  True
             else:
                 return False
@@ -264,6 +267,7 @@ class Strategy:
 
 
     def kick(self,field: fld.Field, actions: list[Optional[Action]],gk: int,at: int,ps: bool,point) -> None:
+        gdp = 0
         def catching_of_ball():
             v19n =  field.ball.get_pos() - field.allies[at].get_pos()
             field.strategy_image.draw_line(field.ball.get_pos(),v19n*5)
@@ -283,43 +287,52 @@ class Strategy:
                 catching_of_ball()
                 
             else:
-                vr3 = field.allies[at].get_pos() - field.enemy_goal.center 
-                v11 = field.enemies[gk].get_pos() - field.ball.get_pos()
-                v12 = aux.rotate(v11, math.pi / 2).unity()*100+field.enemies[gk].get_pos()
-                v13 = aux.rotate(v11, math.pi / 2 * 3).unity()*100+field.enemies[gk].get_pos()
-                field.strategy_image.draw_line(field.enemies[gk].get_pos(),v12,(0,0,0))
-                field.strategy_image.draw_line(field.enemies[gk].get_pos(),v13,(255,0,0))
-                v14 = aux.get_line_intersection(field.enemy_goal.up,field.enemy_goal.down,field.ball.get_pos(),v12,'SR' )
-                v15 = aux.get_line_intersection(field.enemy_goal.up,field.enemy_goal.down,field.ball.get_pos(),v13,'SR' )
-                if v14 != None:
-                    field.strategy_image.draw_circle(v14,(255,0,0),10)
-                if v15 != None:
-                    field.strategy_image.draw_circle(v15,(0,0,255),10)
+                if field.active_enemies(True) != []:
+                    for gk1 in field.active_enemies(True):
+                        vr3 = aux.rotate(field.allies[at].get_pos() - field.enemy_goal.center,math.pi*1.5) 
+                        v11 = field.enemies[gk1.r_id].get_pos() - field.ball.get_pos()
+                        v12 = aux.rotate(v11, math.pi / 2).unity()*100+field.enemies[gk1.r_id].get_pos()
+                        v13 = aux.rotate(v11, math.pi / 2 * 3).unity()*100+field.enemies[gk1.r_id].get_pos()
+                        field.strategy_image.draw_line(field.enemies[gk1.r_id].get_pos(),v12,(0,0,0))
+                        field.strategy_image.draw_line(field.enemies[gk1.r_id].get_pos(),v13,(255,0,0))
+                        v14 = aux.get_line_intersection(aux.Point(field.enemy_goal.center.x,const.GOAL_DY//2-10),aux.Point(field.enemy_goal.center.x,-const.GOAL_DY//2-10),field.ball.get_pos(),v12,'SR' )
+                        v15 = aux.get_line_intersection(aux.Point(field.enemy_goal.center.x,const.GOAL_DY//2-10),aux.Point(field.enemy_goal.center.x,-const.GOAL_DY//2-10),field.ball.get_pos(),v13,'SR' )
+                        if v14 != None:
+                            field.strategy_image.draw_circle(v14,(255,0,0),10)
+                        if v15 != None:
+                            field.strategy_image.draw_circle(v15,(0,0,255),10)
 
-                if v15 == None and v14 != None:  #kust red dot
-                    v16 = (v14 + field.enemy_goal.up) / 2
-                    field.strategy_image.draw_line(field.enemy_goal.up,v14)
-                    actions[at] = KickActions.Straight(v16) 
-                elif v15 != None and v14 == None: #just blue dot
-                    v16 = (v15 + field.enemy_goal.down) / 2
-                    field.strategy_image.draw_line(field.enemy_goal.down,v15)
-                    actions[at] = KickActions.Straight(v16)
-                elif v15 != None and v14 != None:
-                    v16 = (v14 + field.enemy_goal.up) /2
-                    v17 = (v15 + field.enemy_goal.down) /2
-                    if (v16-field.enemy_goal.up).mag() > (v17-field.enemy_goal.down).mag():
-                        actions[at] = KickActions.Straight(v16)
-                    else:   
-                        actions[at] = KickActions.Straight(v17)
-                else:
-                    v14 = aux.get_line_intersection(field.enemy_goal.up,field.enemy_goal.down,field.ball.get_pos(),v12,'LR' )
-                    v15 = aux.get_line_intersection(field.enemy_goal.up,field.enemy_goal.down,field.ball.get_pos(),v13,'LR' )
-                    if v14 == None or v15 == None or (v14.y <= -400 and v15.y <= -400) or (v14.y >= 400 and v15.y >= 400):
+                        if v15 == None and v14 != None:  #kust red dot
+                            v16 = (v14 + field.enemy_goal.up) / 2
+                            field.strategy_image.draw_line(field.enemy_goal.up,v14)
+                            actions[at] = KickActions.Straight(v16) 
+                        elif v15 != None and v14 == None: #just blue dot
+                            v16 = (v15 + field.enemy_goal.down) / 2
+                            field.strategy_image.draw_line(field.enemy_goal.down,v15)
+                            actions[at] = KickActions.Straight(v16)
+                        elif v15 != None and v14 != None:
+                            v16 = (v14 + field.enemy_goal.up) /2
+                            v17 = (v15 + field.enemy_goal.down) /2
+                            if (v16-field.enemy_goal.up).mag() > (v17-field.enemy_goal.down).mag():
+                                actions[at] = KickActions.Straight(v16)
+                            else:   
+                                actions[at] = KickActions.Straight(v17)
+                        else:
+                            v14 = aux.get_line_intersection(field.enemy_goal.up,field.enemy_goal.down,field.ball.get_pos(),v12,'LR' )
+                            v15 = aux.get_line_intersection(field.enemy_goal.up,field.enemy_goal.down,field.ball.get_pos(),v13,'LR' )
+                            if v14 == None or v15 == None or (v14.y <= -400 and v15.y <= -400) or (v14.y >= 400 and v15.y >= 400):
+                                gdp += 1
+                    if gdp > len(field.active_enemies(True))-1:            
+                        #if aux.dist(field.ball.get_pos(),field.allies[at].get_pos()) < 150:
+                        #    actions[at] = Actions.Velocity(aux.Point(500,0),vr3.arg(),True)
                         actions[at] = KickActions.Straight(field.enemy_goal.center)
-                    else:
-                        actions[at] = Actions.BallGrab(vr3.arg())
-                        if aux.dist(field.allies[at].get_pos(),field.ball.get_pos()) < 10:
-                            actions[at] = Actions.GoToPoint(vr3.arg())
+                    else :         
+                        if aux.dist(field.ball.get_pos(),field.allies[at].get_pos()) < 150:
+                            actions[at] = Actions.Velocity(aux.Point(500,0),0,True)
+                        else:
+                            actions[at] = Actions.BallGrab(vr3.arg())
+
+                        
 
     
         

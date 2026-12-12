@@ -267,15 +267,16 @@ class Strategy:
 
 
     def kick(self,field: fld.Field, actions: list[Optional[Action]],gk: int,at: int,ps: bool,point) -> None:
-        gdp = 0
+        
         def catching_of_ball():
             v19n =  field.ball.get_pos() - field.allies[at].get_pos()
             field.strategy_image.draw_line(field.ball.get_pos(),v19n*5)
-            if self.ball_ago!= None and (field.ball.get_pos() - self.ball_ago).mag() > 10 :
+            if self.ball_ago!= None and (field.ball.get_pos() - self.ball_ago).mag() > 30 :
                 v20 = aux.closest_point_on_line(self.ball_ago,field.ball.get_pos(),field.allies[at].get_pos(),'L') 
                 actions[at] = Actions.GoToPoint(v20,v19n.arg(),ignore_ball=True)
             else:
                 actions[at] = Actions.GoToPoint(field.allies[at].get_pos(),v19n.arg(),ignore_ball=True)
+            print('catching')
         if ps:
             catching_of_ball()
         elif self.ball_ago != None:
@@ -315,22 +316,26 @@ class Strategy:
                             v17 = (v15 + field.enemy_goal.down) /2
                             if (v16-field.enemy_goal.up).mag() > (v17-field.enemy_goal.down).mag():
                                 actions[at] = KickActions.Straight(v16)
+                                print('v16')
                             else:   
                                 actions[at] = KickActions.Straight(v17)
+                                print('v17')
                         else:
                             v14 = aux.get_line_intersection(field.enemy_goal.up,field.enemy_goal.down,field.ball.get_pos(),v12,'LR' )
                             v15 = aux.get_line_intersection(field.enemy_goal.up,field.enemy_goal.down,field.ball.get_pos(),v13,'LR' )
-                            if v14 == None or v15 == None or (v14.y <= -400 and v15.y <= -400) or (v14.y >= 400 and v15.y >= 400):
-                                gdp += 1
-                    if gdp > len(field.active_enemies(True))-1:            
-                        #if aux.dist(field.ball.get_pos(),field.allies[at].get_pos()) < 150:
-                        #    actions[at] = Actions.Velocity(aux.Point(500,0),vr3.arg(),True)
-                        actions[at] = KickActions.Straight(field.enemy_goal.center)
-                    else :         
-                        if aux.dist(field.ball.get_pos(),field.allies[at].get_pos()) < 150:
-                            actions[at] = Actions.Velocity(aux.Point(500,0),0,True)
-                        else:
-                            actions[at] = Actions.BallGrab(vr3.arg())
+                            if not (v14 == None or v15 == None or (v14.y <= -400 and v15.y <= -400) or (v14.y >= 400 and v15.y >= 400)):
+                                if aux.dist(field.ball.get_pos(),field.allies[at].get_pos()) < 150:
+                                    actions[at] = Actions.Velocity(aux.Point(500,0),0,True)
+                                else:
+                                    actions[at] = Actions.BallGrab(vr3.arg())
+                                print(False)
+                                return False
+                            
+                                
+                else:   
+                    actions[at] = KickActions.Straight(field.enemy_goal.center)
+                           
+                    
 
                         
 

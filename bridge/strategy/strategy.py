@@ -1,11 +1,14 @@
 """High-level strategy code"""
 
 # !v DEBUG ONLY
+
 from bridge.strategy import metrics 
 import math  # type: ignore  # noqa: F401
 from time import time  # type: ignore  # noqa: F401
 from typing import Optional
 import random
+import matplotlib.pyplot as plt
+
 from bridge import const
 from bridge.auxiliary import aux, fld, rbt  # type: ignore  # noqa: F401
 from bridge.const import State as GameStates
@@ -28,6 +31,8 @@ class Strategy:
         self.ball_ago = None
         self.ball_ago_list = [None,None,None,None,None]
         self.speed = None
+        self.spd_list = []
+        self.etr_list = []
         self.coef1 = 0.3
         self.etr = 0
 
@@ -163,6 +168,11 @@ class Strategy:
             print(self.ball_ago_list.index(max(self.ball_ago_list, key = lambda x: aux.dist(x, field.ball.get_pos()))))
         print("---")
         self.ball_ago_list[self.etr%5] = field.ball.get_pos()
+        if self.ball_ago != None :
+            v_25 = (field.ball.get_pos()-self.ball_ago).unity() * ((field.ball.get_vel().mag()**2) / 570) + field.ball.get_pos()
+            field.strategy_image.draw_circle(v_25,[0,0,255],30)
+       
+
         self.etr += 1
         
         
@@ -272,6 +282,7 @@ class Strategy:
             v19n =  field.ball.get_pos() - field.allies[at].get_pos()
             field.strategy_image.draw_line(field.ball.get_pos(),v19n*5)
             if self.ball_ago!= None and (field.ball.get_pos() - self.ball_ago).mag() > 30 :
+                
                 v20 = aux.closest_point_on_line(self.ball_ago,field.ball.get_pos(),field.allies[at].get_pos(),'L') 
                 actions[at] = Actions.GoToPoint(v20,v19n.arg(),ignore_ball=True)
             else:
@@ -281,10 +292,10 @@ class Strategy:
             catching_of_ball()
         elif self.ball_ago != None:
             field.strategy_image.draw_circle(field.allies[at].get_pos(),[255,0,0], 30)
-            
+            v_25 = (field.ball.get_pos()-self.ball_ago).unity() * ((field.ball.get_vel().mag()**2) / 570) + field.ball.get_pos()
             #field.strategy_image.draw_line(field.ball.get_pos()+(self.ball_ago-field.ball.get_pos())*(10**10),field.allies[at].get_pos(),(255,0,0),10)
             #field.strategy_image.draw_line(self.ball_ago,field.ball.get_pos()+(self.ball_ago-field.ball.get_pos())*1000,(255,0,0),10)
-            if aux.line_circle_intersect(self.ball_ago,field.ball.get_pos(),field.allies[at].get_pos(),200,'R') and (field.ball.get_pos() - self.ball_ago).mag() > 10 :
+            if aux.line_circle_intersect(self.ball_ago,v_25,field.allies[at].get_pos(),200,'S') and (field.ball.get_pos() - self.ball_ago).mag() > 50 :
                 catching_of_ball()
                 
             else:
